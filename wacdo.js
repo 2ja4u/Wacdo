@@ -1,366 +1,393 @@
-let clientOrder = {};
+let menuEnCours = {};
 let etape = 0;
-// PAGE D'ACCUEIL
 
-// SUR PLACE 
+// ACCUEIL
 
-fetch('images+json+maquette/JSON/categories.json')
-    .then(response => response.json())
-    .then(data => {
-        console.log(data);
+let modeCommande = "";
+let numeroCommande = 326;
+let numeroTable = "";
 
-        for (let i = 0; i < data.length; i++) {
+function afficherMenu() {
+    document.getElementById("ecran-accueil").style.display = "none";
+    document.getElementById("ecran-menu").style.display = "flex";
+}
 
-            let categoriesList = document.getElementById('categories-list');
-            categoriesList.insertAdjacentHTML('beforeend', `<div class="category-item">
-<img src="images+json+maquette/wacdo${data[i].image}" alt="${data[i].title}">    <p>${data[i].title}</p>
-</div>`);
-            let nouvelleCategorie = categoriesList.lastElementChild;
+document.getElementById("choix-sur-place").addEventListener("click", function () {
 
-            nouvelleCategorie.addEventListener('click', function () {
+    modeCommande = "Sur place";
+    document.getElementById("mode-commande").textContent = modeCommande;
+    document.getElementById("modal-chevalet").style.display = "flex";
+});
 
-                document.querySelectorAll('.category-item').forEach(cat => cat.classList.remove('active'));
-                nouvelleCategorie.classList.add('active');
+document.getElementById("choix-emporter").addEventListener("click", function () {
 
-                afficherProduits(data[i].title);
+    modeCommande = "À emporter";
+    document.getElementById("mode-commande").textContent = modeCommande;
+    document.getElementById("numero-table").textContent = "";
+    afficherMenu();
+});
+
+
+// CATEGORIES
+
+let listeCategories = document.getElementById("liste-categories");
+
+fetch("images+json+maquette/JSON/categories.json")
+    .then(reponse => reponse.json())
+    .then(categories => {
+
+        for (let i = 0; i < categories.length; i++) {
+
+            listeCategories.insertAdjacentHTML("beforeend", `
+                <button class="categorie">
+                    <img src="images+json+maquette/wacdo${categories[i].image}" alt="">
+                    <span>${categories[i].title}</span>
+                </button>
+            `);
+
+            let nouvelleCategorie = listeCategories.lastElementChild;
+
+            nouvelleCategorie.addEventListener("click", function () {
+
+                document.querySelectorAll(".categorie").forEach(cat => cat.classList.remove("active"));
+                nouvelleCategorie.classList.add("active");
+
+                document.getElementById("titre-categorie").textContent = "Nos " + categories[i].title;
+
+                if (categories[i].title === "menus") {
+                    document.getElementById("sous-titre-categorie").textContent = "Un sandwich, une friture ou une salade et une boisson";
+                } else {
+                    document.getElementById("sous-titre-categorie").textContent = "";
+                }
+
+                afficherProduits(categories[i].title);
             });
         }
 
-        // Active "Menus" par défaut au chargement
-        let premiereCategorie = document.querySelector('.categories-list .category-item');
-        if (premiereCategorie) {
-            premiereCategorie.classList.add('active');
-        }
+        listeCategories.firstElementChild.classList.add("active");
     })
+    .catch(erreur => console.log("Impossible de charger les catégories", erreur));
 
-let wmi1 = document.getElementById('wmi-1');
-
-wmi1.addEventListener('click', function () {
-
-    let homescreen = document.getElementById('home-screen');
-    homescreen.style.display = 'none';
-
-    let screenmenu = document.getElementById('screen-menu');
-    screenmenu.style.display = 'flex';
-
+document.getElementById("fleche-gauche").addEventListener("click", function () {
+    listeCategories.scrollBy(-300, 0);
 });
 
-// A EMPORTER
-
-let wmi2 = document.getElementById('wmi-2');
-
-wmi2.addEventListener('click', function () {
-
-    let homescreen = document.getElementById('home-screen');
-    homescreen.style.display = 'none';
-
-    let screenmenu = document.getElementById('screen-menu');
-    screenmenu.style.display = 'flex';
+document.getElementById("fleche-droite").addEventListener("click", function () {
+    listeCategories.scrollBy(300, 0);
+});
 
 
-})
-
-// MENU LISTE
+// PRODUITS
 
 let produitsData = null;
 
 let panier = [];
 
-fetch('images+json+maquette/JSON/produits.json')
-    .then(response => response.json())
+fetch("images+json+maquette/JSON/produits.json")
+    .then(reponse => reponse.json())
     .then(data => {
         produitsData = data;
-        afficherProduits('menus');
+        afficherProduits("menus");
     })
+    .catch(erreur => console.log("Impossible de charger les produits", erreur));
 
 function afficherProduits(nomCategorie) {
 
-    let productsGrid = document.getElementById('products-grid');
-    productsGrid.innerHTML = '';
+    let grilleProduits = document.getElementById("grille-produits");
+    grilleProduits.innerHTML = "";
 
     let produits = produitsData[nomCategorie];
 
     for (let i = 0; i < produits.length; i++) {
 
-        productsGrid.innerHTML += `<div class="product-card">
-    <img src="images+json+maquette/wacdo${produits[i].image}" alt="${produits[i].nom}">
-    <p>${produits[i].nom}</p>
-    <p>${produits[i].prix}€</p>
-</div>`
+        grilleProduits.insertAdjacentHTML("beforeend", `
+            <button class="carte-produit">
+                <img src="images+json+maquette/wacdo${produits[i].image}" alt="">
+                <span>${produits[i].nom}</span>
+                <span>${produits[i].prix.toFixed(2)}€</span>
+            </button>
+        `);
 
-    }
-}
+        let nouveauProduit = grilleProduits.lastElementChild;
 
-
-// PANIER 
-
-
-function afficherProduits(nomCategorie) {
-
-    let productsGrid = document.getElementById('products-grid');
-    productsGrid.innerHTML = '';
-
-    let produits = produitsData[nomCategorie];
-
-    for (let i = 0; i < produits.length; i++) {
-
-        productsGrid.insertAdjacentHTML('beforeend', `<div class="product-card">
-    <img src="images+json+maquette/wacdo${produits[i].image}" alt="${produits[i].nom}">
-    <p>${produits[i].nom}</p>
-    <p>${produits[i].prix}€</p>
-</div>`);
-
-        let nouveauProduit = productsGrid.lastElementChild;
-        nouveauProduit.addEventListener('click', function () {
+        nouveauProduit.addEventListener("click", function () {
 
             if (nomCategorie === "menus") {
                 ouvrirModalMenu(produits[i]);
             } else if (nomCategorie === "boissons") {
                 ouvrirModalBoisson(produits[i]);
             } else {
-                panier.push(produits[i]);
-                afficherPanier();
+                ajouterAuPanier({
+                    nom: produits[i].nom,
+                    prix: produits[i].prix,
+                    image: produits[i].image,
+                    quantite: 1
+                });
             }
-
         });
-
     }
 }
 
 
+// PANIER
+
+function ajouterAuPanier(nouvelArticle) {
+
+    let articleExistant = panier.find(article => !article.menu && article.nom === nouvelArticle.nom);
+
+    if (articleExistant) {
+        articleExistant.quantite += nouvelArticle.quantite;
+    } else {
+        panier.push(nouvelArticle);
+    }
+
+    afficherPanier();
+}
+
 function afficherPanier() {
 
-    let cartItems = document.getElementById("cart-items");
+    let listePanier = document.getElementById("articles-panier");
     let total = 0;
 
-    cartItems.innerHTML = "";
+    listePanier.innerHTML = "";
 
     for (let i = 0; i < panier.length; i++) {
 
-        let item = panier[i];
+        let article = panier[i];
 
-        if (item.menu) {
+        if (article.menu) {
 
-            let prixMenu = item.menu.prix + (item.supplement || 0);
+            let prixMenu = article.menu.prix + (article.supplement || 0);
 
-            cartItems.insertAdjacentHTML(
-                "beforeend",
-                `<li data-index="${i}">
-                    <div class="cart-item">
-                        <span>${item.menu.nom} - ${prixMenu.toFixed(2)}€</span>
-                        <div class="trash-icon"><i class="fa-solid fa-trash-can"></i></div>
+            listePanier.insertAdjacentHTML("beforeend", `
+                <li data-index="${i}">
+                    <div class="article">
+                        <span>${article.menu.nom} - ${prixMenu.toFixed(2)}€</span>
+                        <button class="bouton-supprimer" aria-label="Supprimer ${article.menu.nom}">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
                     </div>
-                    <ul class="cart-sub-items">
-                        <li>↳ ${item.frite.nom}</li>
-                        <li>↳ ${item.boisson.nom}</li>
+                    <ul class="sous-articles">
+                        <li>↳ ${article.frite.nom}</li>
+                        <li>↳ ${article.boisson.nom}</li>
                     </ul>
-                </li>`
-            );
+                </li>
+            `);
 
             total += prixMenu;
 
         } else {
 
-            cartItems.insertAdjacentHTML(
-                "beforeend",
-                `<li data-index="${i}">
-                    <div class="cart-item">
-                        <span>${item.nom} - ${item.prix.toFixed(2)}€</span>
-                        <div class="trash-icon"><i class="fa-solid fa-trash-can"></i></div>
+            listePanier.insertAdjacentHTML("beforeend", `
+                <li data-index="${i}">
+                    <div class="article">
+                        <span>${article.nom} x ${article.quantite} - ${(article.prix * article.quantite).toFixed(2)}€</span>
+                        <button class="bouton-supprimer" aria-label="Supprimer ${article.nom}">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
                     </div>
-                </li>`
-            );
+                </li>
+            `);
 
-            total += item.prix;
+            total += article.prix * article.quantite;
         }
     }
 
-    document.getElementById("cart-total-price").textContent =
-        total.toFixed(2) + " €";
+    document.getElementById("prix-total").textContent = total.toFixed(2) + " €";
 }
 
-let cartOrderInfo = document.getElementById("cart-order-info");
-console.log(cartOrderInfo)
+document.getElementById("articles-panier").addEventListener("click", function (event) {
 
+    let boutonSupprimer = event.target.closest(".bouton-supprimer");
 
+    if (boutonSupprimer) {
 
-document.getElementById("cart-items").addEventListener("click", function (event) {
-
-    // On vérifie si on a cliqué sur l'icône ou son conteneur
-    let trashIcon = event.target.closest(".trash-icon");
-
-    if (trashIcon) {
-
-        let ligne = trashIcon.closest("li");
+        let ligne = boutonSupprimer.closest("li");
         let index = parseInt(ligne.dataset.index);
 
         panier.splice(index, 1);
         afficherPanier();
     }
-
 });
 
-// MENU SECLETIONN 
+function recommencer() {
 
-function ouvrirChoixMenu(menu) {
+    panier = [];
+    afficherPanier();
 
-    clientOrder = {
-        menu: menu,
-        frite: null,
-        boisson: null
-    };
+    document.getElementById("modal-fin").style.display = "none";
+    document.getElementById("ecran-menu").style.display = "none";
+    document.getElementById("ecran-accueil").style.display = "flex";
+    document.getElementById("numero-table").textContent = "";
 
+    document.querySelectorAll(".chiffre-chevalet").forEach(champ => {
+        champ.value = "";
+    });
 }
+
+document.getElementById("bouton-abandon").addEventListener("click", recommencer);
+
+
+// MENU
 
 function ouvrirModalMenu(menu) {
 
-    clientOrder = {
+    menuEnCours = {
         menu: menu,
         frite: null,
-        boisson: null
+        boisson: null,
+        supplement: 0
     };
 
     etape = 1;
+    document.getElementById("message-erreur").textContent = "";
     afficherFrites();
-    document.getElementById("menu-modal").style.display = "flex";
-
+    document.getElementById("modal-menu").style.display = "flex";
 }
 
 function afficherFrites() {
 
-    let zone = document.getElementById("modal-products");
+    let zone = document.getElementById("zone-choix");
 
-    document.getElementById("modal-title").textContent = "Choisissez votre frite";
+    document.getElementById("titre-modal-menu").textContent = "Choisissez votre frite";
 
     zone.innerHTML = "";
 
     produitsData.frites.forEach(frite => {
 
         zone.insertAdjacentHTML("beforeend", `
-            <div class="modal-card">
-                <img src="images+json+maquette/wacdo${frite.image}">
-                <p>${frite.nom}</p>
-            </div>
+            <button class="carte-choix">
+                <img src="images+json+maquette/wacdo${frite.image}" alt="">
+                <span>${frite.nom}</span>
+            </button>
         `);
-
     });
 
-    let cartes = document.querySelectorAll(".modal-card");
+    let cartes = document.querySelectorAll(".carte-choix");
 
     cartes.forEach((carte, index) => {
 
         carte.addEventListener("click", function () {
 
-            document.querySelectorAll(".modal-card").forEach(c => c.classList.remove("active"));
-
+            cartes.forEach(c => c.classList.remove("active"));
             carte.classList.add("active");
 
-            clientOrder.frite = produitsData.frites[index];
-
+            menuEnCours.frite = produitsData.frites[index];
         });
-
     });
-
 }
 
 function afficherBoissons() {
 
-    let zone = document.getElementById("modal-products");
+    let zone = document.getElementById("zone-choix");
 
-    document.getElementById("modal-title").textContent = "Choisissez votre boisson";
+    document.getElementById("titre-modal-menu").textContent = "Choisissez votre boisson";
 
     zone.innerHTML = "";
 
     produitsData.boissons.forEach(boisson => {
 
         zone.insertAdjacentHTML("beforeend", `
-            <div class="modal-card">
-                <img src="images+json+maquette/wacdo${boisson.image}">
-                <p>${boisson.nom}</p>
-            </div>
+            <button class="carte-choix">
+                <img src="images+json+maquette/wacdo${boisson.image}" alt="">
+                <span>${boisson.nom}</span>
+            </button>
         `);
-
     });
 
-    let cartes = document.querySelectorAll(".modal-card");
+    let cartes = document.querySelectorAll(".carte-choix");
 
     cartes.forEach((carte, index) => {
+
         carte.addEventListener("click", function () {
 
-            document.querySelectorAll(".modal-card").forEach(c => c.classList.remove("active"));
-
+            cartes.forEach(c => c.classList.remove("active"));
             carte.classList.add("active");
-            clientOrder.boisson = produitsData.boissons[index];
 
+            menuEnCours.boisson = produitsData.boissons[index];
         });
-
     });
-
 }
 
-function ouvrirModalGrosseFaim() {
+document.getElementById("bouton-suivant").addEventListener("click", function () {
 
-    document.getElementById("formule-img-maxi").src = `images+json+maquette/wacdo${clientOrder.menu.image}`;
-    document.getElementById("formule-img-normal").src = `images+json+maquette/wacdo${clientOrder.menu.image}`;
-
-    document.getElementById("formule-nom-maxi").textContent = `Menu Maxi ${clientOrder.menu.nom.replace("Menu ", "")}`;
-    document.getElementById("formule-nom-normal").textContent = clientOrder.menu.nom;
-
-    document.querySelectorAll(".formule-card").forEach(c => c.classList.remove("active"));
-    document.querySelector('.formule-card[data-formule="maxi"]').classList.add("active");
-
-    clientOrder.supplement = 2;
-
-    document.getElementById("faim-modal").style.display = "flex";
-}
-
-document.querySelectorAll(".formule-card").forEach(card => {
-    card.addEventListener("click", function () {
-
-        document.querySelectorAll(".formule-card").forEach(c => c.classList.remove("active"));
-        card.classList.add("active");
-
-        clientOrder.supplement = parseFloat(card.dataset.supplement);
-    });
-});
-
-document.getElementById("btn-next-faim").addEventListener("click", function () {
-
-    panier.push(clientOrder);
-    afficherPanier();
-
-    document.getElementById("faim-modal").style.display = "none";
-    etape = 0;
-
-});
-
-document.getElementById("close-faim-modal").addEventListener("click", function () {
-    document.getElementById("faim-modal").style.display = "none";
-});
-
-document.getElementById("btn-next").addEventListener("click", function () {
+    let messageErreur = document.getElementById("message-erreur");
 
     if (etape === 1) {
 
+        if (menuEnCours.frite === null) {
+            messageErreur.textContent = "Veuillez choisir une frite pour continuer.";
+            return;
+        }
+
+        messageErreur.textContent = "";
         etape = 2;
         afficherBoissons();
 
     } else if (etape === 2) {
 
+        if (menuEnCours.boisson === null) {
+            messageErreur.textContent = "Veuillez choisir une boisson pour continuer.";
+            return;
+        }
+
         etape = 3;
-        document.getElementById("menu-modal").style.display = "none";
-        ouvrirModalGrosseFaim();
-
+        document.getElementById("modal-menu").style.display = "none";
+        ouvrirModalFormule();
     }
-
 });
 
-document.getElementById("close-modal").addEventListener("click", function () {
-    document.getElementById("menu-modal").style.display = "none";
-
+document.getElementById("fermer-modal-menu").addEventListener("click", function () {
+    document.getElementById("modal-menu").style.display = "none";
+    etape = 0;
 });
 
-/* MODAL SIZE COLD DRINKS  */
+
+// FORMULE
+
+function ouvrirModalFormule() {
+
+    document.getElementById("image-formule-maxi").src = `images+json+maquette/wacdo${menuEnCours.menu.image}`;
+    document.getElementById("image-formule-normal").src = `images+json+maquette/wacdo${menuEnCours.menu.image}`;
+
+    document.getElementById("nom-formule-maxi").textContent = `Menu Maxi ${menuEnCours.menu.nom.replace("Menu ", "")}`;
+    document.getElementById("nom-formule-normal").textContent = menuEnCours.menu.nom;
+
+    document.querySelectorAll(".carte-formule").forEach(c => c.classList.remove("active"));
+    document.querySelector('.carte-formule[data-formule="maxi"]').classList.add("active");
+
+    menuEnCours.supplement = 2;
+
+    document.getElementById("modal-formule").style.display = "flex";
+}
+
+document.querySelectorAll(".carte-formule").forEach(carte => {
+
+    carte.addEventListener("click", function () {
+
+        document.querySelectorAll(".carte-formule").forEach(c => c.classList.remove("active"));
+        carte.classList.add("active");
+
+        menuEnCours.supplement = parseFloat(carte.dataset.supplement);
+    });
+});
+
+document.getElementById("bouton-suivant-formule").addEventListener("click", function () {
+
+    panier.push(menuEnCours);
+    afficherPanier();
+
+    document.getElementById("modal-formule").style.display = "none";
+    etape = 0;
+});
+
+document.getElementById("fermer-modal-formule").addEventListener("click", function () {
+    document.getElementById("modal-formule").style.display = "none";
+    etape = 0;
+});
+
+
+// BOISSON
 
 let boissonSelectionnee = null;
 let tailleChoisie = { taille: 30, supplement: 0 };
@@ -372,63 +399,131 @@ function ouvrirModalBoisson(boisson) {
     tailleChoisie = { taille: 30, supplement: 0 };
     quantite = 1;
 
-    document.getElementById("qte-valeur").textContent = quantite;
+    document.getElementById("valeur-quantite").textContent = quantite;
 
-    document.getElementById("boisson-modal-img-30").src = `images+json+maquette/wacdo${boisson.image}`;
-    document.getElementById("boisson-modal-img-50").src = `images+json+maquette/wacdo${boisson.image}`;
+    document.getElementById("image-boisson-30").src = `images+json+maquette/wacdo${boisson.image}`;
+    document.getElementById("image-boisson-50").src = `images+json+maquette/wacdo${boisson.image}`;
 
-    document.querySelectorAll(".taille-card").forEach(card => card.classList.remove("active"));
-    document.querySelector('.taille-card[data-taille="30"]').classList.add("active");
+    document.querySelectorAll(".carte-taille").forEach(carte => carte.classList.remove("active"));
+    document.querySelector('.carte-taille[data-taille="30"]').classList.add("active");
 
-    document.getElementById("boisson-modal").style.display = "flex";
+    document.getElementById("modal-boisson").style.display = "flex";
 }
 
-document.querySelectorAll(".taille-card").forEach(card => {
-    card.addEventListener("click", function () {
+document.querySelectorAll(".carte-taille").forEach(carte => {
 
-        document.querySelectorAll(".taille-card").forEach(c => c.classList.remove("active"));
-        card.classList.add("active");
+    carte.addEventListener("click", function () {
+
+        document.querySelectorAll(".carte-taille").forEach(c => c.classList.remove("active"));
+        carte.classList.add("active");
 
         tailleChoisie = {
-            taille: parseInt(card.dataset.taille),
-            supplement: parseFloat(card.dataset.supplement)
+            taille: parseInt(carte.dataset.taille),
+            supplement: parseFloat(carte.dataset.supplement)
         };
     });
 });
 
-document.getElementById("qte-moins").addEventListener("click", function () {
+document.getElementById("bouton-moins").addEventListener("click", function () {
+
     if (quantite > 1) {
         quantite--;
-        document.getElementById("qte-valeur").textContent = quantite;
+        document.getElementById("valeur-quantite").textContent = quantite;
     }
 });
 
-document.getElementById("qte-plus").addEventListener("click", function () {
+document.getElementById("bouton-plus").addEventListener("click", function () {
+
     quantite++;
-    document.getElementById("qte-valeur").textContent = quantite;
+    document.getElementById("valeur-quantite").textContent = quantite;
 });
 
-document.getElementById("close-boisson-modal").addEventListener("click", function () {
-    document.getElementById("boisson-modal").style.display = "none";
+document.getElementById("fermer-modal-boisson").addEventListener("click", function () {
+    document.getElementById("modal-boisson").style.display = "none";
 });
 
-document.getElementById("btn-annuler-boisson").addEventListener("click", function () {
-    document.getElementById("boisson-modal").style.display = "none";
+document.getElementById("bouton-annuler-boisson").addEventListener("click", function () {
+    document.getElementById("modal-boisson").style.display = "none";
 });
 
-document.getElementById("btn-ajouter-boisson").addEventListener("click", function () {
+document.getElementById("bouton-ajouter-boisson").addEventListener("click", function () {
 
     let prixUnitaire = boissonSelectionnee.prix + tailleChoisie.supplement;
 
-    let itemPanier = {
+    ajouterAuPanier({
         nom: `${boissonSelectionnee.nom} (${tailleChoisie.taille}Cl)`,
-        prix: prixUnitaire * quantite,
-        image: boissonSelectionnee.image
-    };
+        prix: prixUnitaire,
+        image: boissonSelectionnee.image,
+        quantite: quantite
+    });
 
-    panier.push(itemPanier);
-    afficherPanier();
-
-    document.getElementById("boisson-modal").style.display = "none";
+    document.getElementById("modal-boisson").style.display = "none";
 });
 
+
+// CHEVALET
+
+let chiffres = document.querySelectorAll(".chiffre-chevalet");
+
+chiffres.forEach((champ, index) => {
+
+    champ.addEventListener("input", function () {
+
+        champ.value = champ.value.replace(/[^0-9]/g, "");
+
+        if (champ.value !== "" && index < chiffres.length - 1) {
+            chiffres[index + 1].focus();
+        }
+    });
+});
+
+document.getElementById("bouton-enregistrer-numero").addEventListener("click", function () {
+
+    let numero = "";
+
+    chiffres.forEach(champ => {
+        numero += champ.value;
+    });
+
+    let messageErreur = document.getElementById("message-erreur-chevalet");
+
+    if (/^[0-9]{3}$/.test(numero)) {
+
+        numeroTable = numero;
+        messageErreur.textContent = "";
+
+        document.getElementById("numero-table").textContent = "Chevalet n° " + numeroTable;
+        document.getElementById("modal-chevalet").style.display = "none";
+        afficherMenu();
+
+    } else {
+        messageErreur.textContent = "Veuillez saisir les 3 chiffres du chevalet.";
+    }
+});
+
+document.getElementById("fermer-modal-chevalet").addEventListener("click", function () {
+    document.getElementById("modal-chevalet").style.display = "none";
+});
+
+
+// FIN DE COMMANDE
+
+document.getElementById("bouton-payer").addEventListener("click", function () {
+
+    if (panier.length === 0) {
+        alert("Votre panier est vide.");
+        return;
+    }
+
+    document.getElementById("texte-fin").textContent =
+        "Votre commande n° " + numeroCommande + " est enregistrée. Total : " + document.getElementById("prix-total").textContent;
+
+    document.getElementById("modal-fin").style.display = "flex";
+});
+
+document.getElementById("bouton-nouvelle-commande").addEventListener("click", function () {
+
+    numeroCommande++;
+    document.getElementById("numero-commande").textContent = numeroCommande;
+    recommencer();
+});
